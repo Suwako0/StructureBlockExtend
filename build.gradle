@@ -1,68 +1,110 @@
+// Structure Block Extend —— 1.20.1 Forge 线（ForgeGradle 6.0.54 / Gradle 8.8 / Java 17）。
+// 1.20.1 的 Forge 生产运行时是 SRG 名字，所以 @Mixin 里写的官方名必须由注解处理器映射成 SRG
+// 并写进 refmap（org.spongepowered.mixin 插件负责接线），否则成品 jar 在玩家端找不到目标方法。
 plugins {
-    id 'java-library'
-    id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.144'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
+    id 'eclipse'
     id 'idea'
-}
-
-dependencies {
-    // [mc:dependencies]
 }
 
 version = mod_version
 group = mod_group_id
-
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+
+    // 让 IDE 里的资源路径指向 src/main/resources
+    copyIdeResources = true
+
     runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
         client {
-            client()
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
+
         server {
-            server()
-            programArgument '--nogui'
-        }
-        data {
-            data()
-        }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
         }
     }
 }
 
-// runData 输出挂进资源源集，随 jar 打包（勿手动改 generated 文件）。
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+// Mixin：refmap 文件名必须与 structureblockextend.mixins.json 里的 "refmap" 字段一致。
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
 
-// 只在 neoforge.mods.toml 上做占位符展开，其它资源文件原样复制。
-// 注意：expand 底层是 Groovy 模板引擎，会把它看到的任何“美元号+花括号”片段
-// 当作表达式求值——资源文件里出现非占位符的该类写法会让构建以模板解析失败报错。
-processResources {
-    filesMatching('META-INF/neoforge.mods.toml') {
-        expand project.properties
+repositories {
+    maven { name = 'MinecraftForge'; url = 'https://maven.minecraftforge.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Mixin 注解处理器：把 @Mixin 里的官方名映射成 SRG，输出 refmap。
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    // Windows 默认按 GBK 读被过滤的文件，中文注释会变乱码，必须显式指定 UTF-8。
+    filteringCharset = 'UTF-8'
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_license            : mod_license,
+            mod_description        : mod_description
+    ]
+    inputs.properties(replaceProperties)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand(replaceProperties)
     }
 }
 
-jar {
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+// FG6 不会自动把 jar 送去重混淆，必须显式 finalize 到 reobfJar，
+// 否则成品 jar 里留的还是开发期的官方名，进游戏直接 NoSuchMethodError。
+tasks.named('jar', Jar).configure {
     manifest {
         attributes([
-                "Specification-Title"     : mod_id,
-                "Specification-Vendor"    : mod_authors,
-                "Specification-Version"   : "1",
-                "Implementation-Title"    : project.name,
-                "Implementation-Version"  : project.jar.archiveVersion,
-                "Implementation-Vendor"   : mod_authors,
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                // 生产环境从 jar 清单登记 Mixin 配置（开发环境走 neoforge.mods.toml 的 [[mixins]]）。
-                "MixinConfigs"            : "structureblockextend.mixins.json"
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                // 1.20.1 Forge 从 jar 清单读取 mixin 配置（不是 mods.toml 的 [[mixins]]）。
+                'MixinConfigs'            : "${mod_id}.mixins.json"
         ])
     }
+    finalizedBy 'reobfJar'
 }
