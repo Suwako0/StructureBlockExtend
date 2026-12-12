@@ -20,7 +20,7 @@ Minecraft **1.20.1** · **Forge 47.3.0**（ForgeGradle 6.0.54 / Gradle 8.8 / Jav
 | 服务端（专用服 / 单人整合） | **必须** | 尺寸钳制与保存 / 加载都在服务端执行 |
 | 客户端 | **需要**（才能输入 >48） | 界面里填大数字要走自定义包；只有原版客户端时仍保持原版 48 限制 |
 
-把 `build/libs/structureblockextend-1.0.0.jar` 丢进 `mods/`（客户端与服务端各一份）。
+把 `build/libs/structureblockextend-1.0.1.jar` 丢进 `mods/`（客户端与服务端各一份）。
 
 ## 2. 使用
 
@@ -60,7 +60,7 @@ maxOffsetPerAxis = 512    # posX/posY/posZ 允许的最大绝对值，原版 48�
 - **NBT 钳制边界固定、不读配置**：避免客户端与服务端配置不一致时，服务端同步下来的大尺寸被客户端再次压小（GUI 显示与实际保存对不上）。
 - **复用原版 handler**：保存 / 加载 / 探测 / 应用数据、权限判定、聊天栏提示、方块同步全部走原版代码，没有第二套实现。
 
-### 1.20.1 特有的两个平台要求
+### 1.20.1 特有的三个平台要求
 
 1. **refmap**：Forge 1.20.1 生产运行时用 SRG 名字（`m_142466_` 等），Mixin 里写的官方名必须由注解处理器
    （`org.spongepowered:mixin:0.8.5:processor`）+ MixinGradle 映射成 SRG 并写进 `structureblockextend.refmap.json`，
@@ -70,24 +70,42 @@ maxOffsetPerAxis = 512    # posX/posY/posZ 允许的最大绝对值，原版 48�
 3. **`reobfJar`**：FG6 不会自动把 jar 送去重混淆，`jar` 必须 `finalizeBy 'reobfJar'`，
    否则成品里留的是开发期官方名，进游戏 `NoSuchMethodError`。
 
-## 5. 已知边界
+## 5. 结构边框的可见距离（1.0.1 修复）
+
+原版 `StructureBlockRenderer#getViewDistance()` 写死 96，而剔除用的是「相机到**结构方块本体**中心的距离」。
+结构一大，玩家走到另一头就离方块本体几百格，边框会被整块剔除——看起来就是「超过一定距离边框消失了」，
+其实与结构尺寸无关，只与方块位置有关。
+
+1.0.1 起由客户端 Mixin `BlockEntityRenderDispatcherMixin` 接管这一处剔除判断（逻辑在 `StructureBlockBorder`）：
+
+- 保留原版规则：相机离结构方块本体 96 格内照常显示；
+- 追加规则：相机到**边框实际包围盒**的距离在 96 格内也显示。包围盒按与原版渲染完全相同的镜像 / 旋转展开计算，
+  因此 300 格的结构站在另一头也能看到边框；只有边框整体都在 96 格外时才隐藏；
+- 其他方块实体的渲染剔除不受影响（非结构方块仍原样走原版 `shouldRender`）。
+
+> 1.20.1 生产环境是 SRG 名字，这个新 Mixin 同样要过 refmap 与 `reobfJar`：
+> refmap 里会多出 `BlockEntityRenderDispatcher#m_112267_`、`BlockEntityRenderer#m_142756_ / m_142163_` 等映射，
+> `StructureBlockBorder` 的字节码里对结构方块 getter 的调用也会被重混淆成 SRG。
+
+## 6. 已知边界
 
 - `DETECT`（结构角落探测）仍受原版 **±80 格扫描范围**限制：能探测到尺寸 >48 的结构（80 以内），但探测不到跨度超过 80 的。
   这是探测扫描范围，与保存 / 加载上限无关。
 - 超大结构的保存 / 加载是同步执行的，会随体积线性到立方级占用服务器主线程；请按配置自行控制。
 - 只有装了本模组的客户端才能输入 >48 的尺寸（原版客户端界面仍会按 48 处理）。
+- 边框由结构方块的方块实体驱动：方块本体所在区块必须在客户端已加载（超出客户端视距被卸载时，边框自然也不会出现）。
 
-## 6. 构建
+## 7. 构建
 
 ```bat
 gradlew.bat build
 ```
 
-产物：`build/libs/structureblockextend-1.0.0.jar`（已 reobf）。
+产物：`build/libs/structureblockextend-1.0.1.jar`（已 reobf）。
 开发运行：`gradlew.bat runClient` / `gradlew.bat runServer`。
 首次构建会下载 Gradle 8.8 + Forge userdev 并反编译，耗时较长；之后增量构建为秒级。
 
-## 7. 验证记录（本机实测，1.20.1）
+## 8. 验证记录（本机实测，1.20.1）
 
 - `gradlew.bat clean build` 通过（ForgeGradle 6.0.54 + MixinGradle 0.7.38 + Mixin AP 0.8.5）。
 - **refmap 正确性**：生成的 refmap 把 4 个目标映射为 `StructureBlockEntity#m_142466_`、`Mth#m_14045_`、
@@ -103,3 +121,10 @@ gradlew.bat build
   net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen`；导出织入后的类并 `javap` 确认
   `redirect$zzb000$sbe$sendExtendedStructurePacket` 已并入目标方法，内部调用
   `StructureBlockMessage.needsExtendedPath / from` 与 `StructureBlockNetwork.isRemoteChannelPresent / sendToServer` → **PASS**。
+- 1.0.1 边框修复：`gradlew.bat build` 通过；refmap 新增 `BlockEntityRenderDispatcherMixin` 的
+  `BlockEntityRenderDispatcher#render -> m_112267_`、`BlockEntityRenderer#shouldRender -> m_142756_`；
+  成品 jar 中 `BlockEntityRenderDispatcherMixin` 调用 `m_142163_ / m_142756_`，`StructureBlockBorder` 调用
+  `StructureBlockEntity#m_58899_ / m_59902_ / m_155805_ / m_59905_ / m_59906_ / m_59908_ / m_59835_` 与
+  `AABB#m_272282_`，均已重混淆为 SRG；开发客户端日志出现
+  `Mixing BlockEntityRenderDispatcherMixin from structureblockextend.mixins.json into
+  net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher` → **PASS**。
