@@ -1,0 +1,3 @@
+{
+  "message.structureblockextend.clamped": "Structure size %s exceeds the server limit: applied as %s (max %s per axis, offset ±%s)."
+}

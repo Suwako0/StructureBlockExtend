@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_21",
+  "package": "com.suwako.structureblockextend.mixin",
+  "mixins": [
+    "StructureBlockEntityMixin"
+  ],
+  "client": [
+    "StructureBlockEditScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

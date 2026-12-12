@@ -1,0 +1,3 @@
+{
+  "message.structureblockextend.clamped": "结构尺寸 %s 超出服务端上限，已按 %s 应用（每轴上限 %s 格，位置偏移 ±%s）。"
+}
