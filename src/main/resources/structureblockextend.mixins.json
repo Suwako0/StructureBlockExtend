@@ -7,7 +7,8 @@
     "StructureBlockEntityMixin"
   ],
   "client": [
-    "StructureBlockEditScreenMixin"
+    "StructureBlockEditScreenMixin",
+    "BlockEntityRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 1
