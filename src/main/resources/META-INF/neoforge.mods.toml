@@ -1,8 +1,6 @@
-# 1.21.1（NeoForge 21.1.x）必须显式声明 modLoader / loaderVersion；license 必填。
+# 26.1（NeoForge 26.1.x）的 mods.toml 不再声明 modLoader / loaderVersion，license 仍为必填。
 # 花括号占位符由 build.gradle 的 processResources 在构建时展开（值来自 gradle.properties）。
 # 注意：不要在本文件里写“美元号+花括号”形式的示例文字，它会被 Groovy 模板当表达式求值导致构建失败。
-modLoader="javafml"
-loaderVersion="[1,)"
 license="${mod_license}"
 
 [[mods]]
@@ -19,10 +17,14 @@ config="structureblockextend.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
+type="required"
 versionRange="${neo_version_range}"
-mandatory=true
+ordering="NONE"
+side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
+type="required"
 versionRange="${minecraft_version_range}"
-mandatory=true
+ordering="NONE"
+side="BOTH"

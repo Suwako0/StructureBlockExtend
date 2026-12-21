@@ -7,7 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
@@ -33,12 +33,13 @@ public record StructureBlockPayload(
         Rotation rotation,
         String data,
         boolean ignoreEntities,
+        boolean strict,
         boolean showAir,
         boolean showBoundingBox,
         float integrity,
         long seed) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<StructureBlockPayload> TYPE = new CustomPacketPayload.Type<>(
-            ResourceLocation.fromNamespaceAndPath(StructureBlockExtend.MODID, "set_structure_block"));
+            Identifier.fromNamespaceAndPath(StructureBlockExtend.MODID, "set_structure_block"));
 
     public static final StreamCodec<FriendlyByteBuf, StructureBlockPayload> STREAM_CODEC = StreamCodec.of(
             StructureBlockPayload::write, StructureBlockPayload::read);
@@ -46,6 +47,7 @@ public record StructureBlockPayload(
     private static final int FLAG_IGNORE_ENTITIES = 1;
     private static final int FLAG_SHOW_AIR = 2;
     private static final int FLAG_SHOW_BOUNDING_BOX = 4;
+    private static final int FLAG_STRICT = 8;
 
     /**
      * 该原版包是否已经无法无损表达玩家填写的值（超出 ±48 / 0..48）。
@@ -79,6 +81,7 @@ public record StructureBlockPayload(
                 packet.getRotation(),
                 packet.getData(),
                 packet.isIgnoreEntities(),
+                packet.isStrict(),
                 packet.isShowAir(),
                 packet.isShowBoundingBox(),
                 packet.getIntegrity(),
@@ -107,9 +110,12 @@ public record StructureBlockPayload(
         if (payload.showBoundingBox()) {
             flags |= FLAG_SHOW_BOUNDING_BOX;
         }
+        if (payload.strict()) {
+            flags |= FLAG_STRICT;
+        }
         buf.writeByte(flags);
         buf.writeFloat(payload.integrity());
-        buf.writeLong(payload.seed());
+        buf.writeVarLong(payload.seed());
     }
 
     private static StructureBlockPayload read(FriendlyByteBuf buf) {
@@ -121,10 +127,10 @@ public record StructureBlockPayload(
         Vec3i size = new Vec3i(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
         Mirror mirror = buf.readEnum(Mirror.class);
         Rotation rotation = buf.readEnum(Rotation.class);
-        String data = buf.readUtf();
+        String data = buf.readUtf(128);
         int flags = buf.readByte();
         float integrity = buf.readFloat();
-        long seed = buf.readLong();
+        long seed = buf.readVarLong();
         return new StructureBlockPayload(
                 pos,
                 updateType,
@@ -136,6 +142,7 @@ public record StructureBlockPayload(
                 rotation,
                 data,
                 (flags & FLAG_IGNORE_ENTITIES) != 0,
+                (flags & FLAG_STRICT) != 0,
                 (flags & FLAG_SHOW_AIR) != 0,
                 (flags & FLAG_SHOW_BOUNDING_BOX) != 0,
                 integrity,

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -37,7 +37,7 @@ public final class StructureBlockEditScreenMixin {
         if (packet instanceof ServerboundSetStructureBlockPacket vanilla
                 && StructureBlockPayload.needsExtendedPath(vanilla)
                 && connection.hasChannel(StructureBlockPayload.TYPE)) {
-            PacketDistributor.sendToServer(StructureBlockPayload.from(vanilla));
+            ClientPacketDistributor.sendToServer(StructureBlockPayload.from(vanilla));
             return;
         }
         connection.send(packet);

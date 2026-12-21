@@ -71,6 +71,7 @@ public final class StructureBlockNetwork {
                     payload.rotation(),
                     payload.data(),
                     payload.ignoreEntities(),
+                    payload.strict(),
                     payload.showAir(),
                     payload.showBoundingBox(),
                     payload.integrity(),
@@ -80,7 +81,7 @@ public final class StructureBlockNetwork {
             context.handle(vanilla);
 
             if (clamped) {
-                player.displayClientMessage(
+                player.sendSystemMessage(
                         Component.translatable("message.structureblockextend.clamped",
                                 Component.literal(size.getX() + "x" + size.getY() + "x" + size.getZ()),
                                 Component.literal(safeSize.getX() + "x" + safeSize.getY() + "x" + safeSize.getZ()),
