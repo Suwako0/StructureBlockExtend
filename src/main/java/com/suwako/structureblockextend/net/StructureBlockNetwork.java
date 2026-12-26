@@ -2,6 +2,7 @@ package com.suwako.structureblockextend.net;
 
 import com.suwako.structureblockextend.StructureBlockConfig;
 import com.suwako.structureblockextend.StructureBlockExtend;
+import com.suwako.structureblockextend.StructureClear;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -36,17 +37,41 @@ public final class StructureBlockNetwork {
             PROTOCOL_VERSION::equals,
             PROTOCOL_VERSION::equals);
 
+    // 单独协商清空功能，旧版对端仍可正常传输原有的结构方块设置。
+    private static final SimpleChannel CLEAR = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(StructureBlockExtend.MODID, "clear_structure"),
+            () -> PROTOCOL_VERSION,
+            NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION),
+            NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION));
+
     private StructureBlockNetwork() {
     }
 
     /** 在模组构造期调用：注册自定义包（服务端 → 只在主线程处理）。 */
     public static void init() {
+        CLEAR.registerMessage(0, ClearStructurePayload.class, ClearStructurePayload::write,
+                ClearStructurePayload::read, (request, supplier) -> {
+                    NetworkEvent.Context context = supplier.get();
+                    ServerPlayer player = context.getSender();
+                    if (player != null) {
+                        context.enqueueWork(() -> StructureClear.start(player, request));
+                    }
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(0,
                 StructureBlockMessage.class,
                 StructureBlockMessage::encode,
                 StructureBlockMessage::decode,
                 StructureBlockNetwork::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static boolean canClear(Connection connection) {
+        return connection != null && CLEAR.isRemotePresent(connection);
+    }
+
+    public static void clear(ClearStructurePayload request) {
+        CLEAR.sendToServer(request);
     }
 
     /** 客户端 → 服务端发送。 */

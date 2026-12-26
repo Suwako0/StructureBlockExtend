@@ -20,7 +20,7 @@ Minecraft **1.20.1** · **Forge 47.3.0**（ForgeGradle 6.0.54 / Gradle 8.8 / Jav
 | 服务端（专用服 / 单人整合） | **必须** | 尺寸钳制与保存 / 加载都在服务端执行 |
 | 客户端 | **需要**（才能输入 >48） | 界面里填大数字要走自定义包；只有原版客户端时仍保持原版 48 限制 |
 
-把 `build/libs/structureblockextend-1.0.1.jar` 丢进 `mods/`（客户端与服务端各一份）。
+把 `build/libs/structureblockextend-1.0.2.jar` 丢进 `mods/`（客户端与服务端各一份）。
 
 ## 2. 使用
 
@@ -29,10 +29,13 @@ Minecraft **1.20.1** · **Forge 47.3.0**（ForgeGradle 6.0.54 / Gradle 8.8 / Jav
 3. 保存成功后模板写入存档的 `generated/structureblockextend/<名字>.nbt`（与原版同一位置）。
 4. 切到 **LOAD**，同一名字点 **LOAD** 即可按原尺寸放回。
 
-行为与原版一致的部分：成功 / 失败提示、`DETECT`（结构角落探测）、`INCLUDE ENTITIES`、`SHOW AIR`、
+行为与原版一致的部分：成功 / 失败提示、`DETECT`（结构角落探测）、`INCLUDE ENTITIES`、
 完整性 / 种子、镜像与旋转、结构方块需要创造模式与 OP 权限（`canUseGameMasterBlocks`）。
 
 服务端若把尺寸钳小了，会在聊天栏提示实际应用的值。
+
+- **显示隐藏方块**。总体积超过 `48×48×48` 时，只显示玩家半径 12 格内的标记。完整边框仍然可见。
+- **清空结构**。保存或加载模式下，点击右上角按钮，核对两端坐标后确认。服务端按当前设置的边框分批将方块替换为空气，包括范围内的结构方块和容器内容。实体和已保存的模板不受影响。操作无法撤销，取消或按 Esc 可返回编辑。
 
 ## 3. 配置
 
@@ -101,7 +104,7 @@ maxOffsetPerAxis = 512    # posX/posY/posZ 允许的最大绝对值，原版 48�
 gradlew.bat build
 ```
 
-产物：`build/libs/structureblockextend-1.0.1.jar`（已 reobf）。
+产物：`build/libs/structureblockextend-1.0.2.jar`（已 reobf）。
 开发运行：`gradlew.bat runClient` / `gradlew.bat runServer`。
 首次构建会下载 Gradle 8.8 + Forge userdev 并反编译，耗时较长；之后增量构建为秒级。
 

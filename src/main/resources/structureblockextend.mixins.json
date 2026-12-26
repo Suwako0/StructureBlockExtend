@@ -8,6 +8,7 @@
     "StructureBlockEntityMixin"
   ],
   "client": [
+    "StructureBlockRendererMixin",
     "StructureBlockEditScreenMixin",
     "BlockEntityRenderDispatcherMixin"
   ],

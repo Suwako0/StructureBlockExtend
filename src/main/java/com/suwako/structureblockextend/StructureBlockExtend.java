@@ -2,6 +2,9 @@ package com.suwako.structureblockextend;
 
 import com.mojang.logging.LogUtils;
 import com.suwako.structureblockextend.net.StructureBlockNetwork;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -35,6 +38,11 @@ public final class StructureBlockExtend {
         // 服务端权威的尺寸上限：COMMON 配置文件 config/structureblockextend-common.toml。
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StructureBlockConfig.SPEC);
         StructureBlockNetwork.init();
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.LevelTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+                StructureClear.tick(level);
+            }
+        });
         // 注意：构造期配置还没加载，这里不能读 ConfigValue（会抛 "Cannot get config value before config is loaded"）。
         LOGGER.info("{} loaded: vanilla 48-block structure size limit is lifted (config: config/structureblockextend-common.toml)", MODID);
     }
