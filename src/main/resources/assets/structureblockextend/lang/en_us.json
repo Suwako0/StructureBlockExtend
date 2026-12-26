@@ -1,3 +1,9 @@
 {
+  "button.structureblockextend.clear": "Clear structure",
+  "message.structureblockextend.confirm": "Replace all blocks from (%s) to (%s) with air? This also deletes container contents and cannot be undone.",
+  "message.structureblockextend.invalid": "Cannot clear this area. Check permissions, distance, position and size.",
+  "message.structureblockextend.busy": "Another structure is being cleared in this dimension. Try again later.",
+  "message.structureblockextend.started": "Clearing structure…",
+  "message.structureblockextend.cleared": "Structure cleared. Replaced %s blocks with air.",
   "message.structureblockextend.clamped": "Structure size %s exceeds the server limit: applied as %s (max %s per axis, offset ±%s)."
 }

@@ -1,3 +1,9 @@
 {
+  "button.structureblockextend.clear": "清空结构",
+  "message.structureblockextend.confirm": "确定将从（%s）到（%s）的所有方块替换为空气吗？容器内的物品也会被清除。此操作无法撤销。",
+  "message.structureblockextend.invalid": "无法清空结构，请检查权限、距离、位置和尺寸。",
+  "message.structureblockextend.busy": "当前维度正在清空其他结构，请稍后再试。",
+  "message.structureblockextend.started": "正在清空结构…",
+  "message.structureblockextend.cleared": "结构已清空，已将 %s 个方块替换为空气。",
   "message.structureblockextend.clamped": "结构尺寸 %s 超出服务端上限，已按 %s 应用（每轴上限 %s 格，位置偏移 ±%s）。"
 }

@@ -2,6 +2,8 @@ package com.suwako.structureblockextend;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.phys.AABB;
@@ -19,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * 再额外放行「相机到结构包围盒的距离 &lt; 96」的情况。包围盒按
  * {@code StructureBlockRenderer#render} 里完全相同的 mirror / rotation 展开计算，保证判断的就是画出来的那个盒子。</p>
  *
- * <p>这个方法只在客户端渲染线程调用（由客户端 Mixin 调用），不会在服务端执行。</p>
+ * <p>清空结构也复用同一包围盒，确保操作范围与预览一致。</p>
  */
 public final class StructureBlockBorder {
     private StructureBlockBorder() {
@@ -70,10 +72,12 @@ public final class StructureBlockBorder {
      * <p>原版渲染时 PoseStack 已平移结构方块位置，方法内用的是相对坐标；这里先加上方块坐标得到世界坐标，
      * 再按相同的 mirror / rotation 分支展开，因此镜像与旋转下的盒子也判得准。</p>
      */
-    static AABB boundingBox(StructureBlockEntity structure) {
-        BlockPos origin = structure.getBlockPos().offset(structure.getStructurePos());
-        Vec3i size = structure.getStructureSize();
+    public static AABB boundingBox(StructureBlockEntity structure) {
+        return boundingBox(structure.getBlockPos().offset(structure.getStructurePos()),
+                structure.getStructureSize(), structure.getMirror(), structure.getRotation());
+    }
 
+    public static AABB boundingBox(BlockPos origin, Vec3i size, Mirror mirror, Rotation rotation) {
         double x = origin.getX();
         double y = origin.getY();
         double z = origin.getZ();
@@ -81,7 +85,7 @@ public final class StructureBlockBorder {
         // 第一步：mirror 决定 X / Z 方向上的尺寸与符号。
         double dx;
         double dz;
-        switch (structure.getMirror()) {
+        switch (mirror) {
             case LEFT_RIGHT:
                 dx = size.getX();
                 dz = -size.getZ();
@@ -101,7 +105,7 @@ public final class StructureBlockBorder {
         double az;
         double bx;
         double bz;
-        switch (structure.getRotation()) {
+        switch (rotation) {
             case CLOCKWISE_90:
                 ax = dz < 0.0 ? x : x + 1.0;
                 az = dx < 0.0 ? z + 1.0 : z;

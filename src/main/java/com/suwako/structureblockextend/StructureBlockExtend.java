@@ -6,6 +6,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
 
 /**
@@ -38,6 +41,11 @@ public final class StructureBlockExtend {
         // 自定义载荷注册（mod bus）。显式注册而不是 @EventBusSubscriber(bus = MOD)：
         // 1.21.1 的 FML 已把该注解的 bus 字段标记为待删除。
         modEventBus.addListener(StructureBlockNetwork::registerPayloads);
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                StructureClear.tick(level);
+            }
+        });
         // 注意：构造期配置还没加载，这里不能读 ConfigValue（会抛 "Cannot get config value before config is loaded"）。
         LOGGER.info("{} loaded: vanilla 48-block structure size limit is lifted (config: config/structureblockextend-common.toml)", MODID);
     }
