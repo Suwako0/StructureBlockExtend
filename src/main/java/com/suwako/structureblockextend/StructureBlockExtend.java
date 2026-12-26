@@ -11,9 +11,9 @@ import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.Logger;
 
 /**
- * Structure Block Extend —— 解除原版结构方块 48 格的尺寸上限（Minecraft 1.20.1 / Forge 47）。
+ * Structure Block Extend —— 解除原版结构方块 48 格的尺寸上限（Minecraft 1.19.2 / Forge 43）。
  *
- * <p>原版 1.20.1 的 48 上限来自三处，本模组逐个拆掉：</p>
+ * <p>原版 1.19.2 的 48 上限来自三处，本模组逐个拆掉：</p>
  * <ol>
  *   <li>{@code ServerboundSetStructureBlockPacket} 在网络层用 {@code writeByte} 编码 size/offset，
  *       读回来时 {@code Mth.clamp(..., 0, 48)} / {@code ±48} —— 这是真正的硬闸口，客户端填多少都会被压回 48。

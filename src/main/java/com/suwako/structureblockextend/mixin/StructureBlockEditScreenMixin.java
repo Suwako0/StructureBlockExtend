@@ -68,8 +68,8 @@ public abstract class StructureBlockEditScreenMixin extends Screen {
     private void sbe$addClearButton(CallbackInfo ci) {
         ClientPacketListener connection = minecraft.getConnection();
         if (connection != null && StructureBlockNetwork.canClear(connection.getConnection())) {
-            sbe$clearButton = addRenderableWidget(Button.builder(Component.translatable("button.structureblockextend.clear"),
-                    button -> sbe$confirmClear()).bounds(width / 2 + 54, 4, 100, 20).build());
+            sbe$clearButton = addRenderableWidget(new Button(width / 2 + 54, 4, 100, 20,
+                    Component.translatable("button.structureblockextend.clear"), button -> sbe$confirmClear()));
             sbe$setClearVisibility(structure.getMode());
         }
     }

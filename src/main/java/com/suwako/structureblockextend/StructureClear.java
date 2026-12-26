@@ -39,7 +39,7 @@ public final class StructureClear {
     }
 
     public static void start(ServerPlayer player, ClearStructurePayload request) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos pos = request.pos();
         if (!player.canUseGameMasterBlocks() || player.distanceToSqr(Vec3.atCenterOf(pos)) > 64
                 || !level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof StructureBlockEntity structure)

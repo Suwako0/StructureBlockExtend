@@ -2,6 +2,7 @@ package com.suwako.structureblockextend;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
@@ -48,7 +49,11 @@ public final class StructureBlockBorder {
         }
 
         // 修正：按边框实际包围盒到相机的距离判断。超大结构即使方块本体在几百格外，只要边框在可视距离内就渲染。
-        return boundingBox(structure).distanceToSqr(cameraPos) < limit;
+        AABB box = boundingBox(structure);
+        return cameraPos.distanceToSqr(
+                Mth.clamp(cameraPos.x, box.minX, box.maxX),
+                Mth.clamp(cameraPos.y, box.minY, box.maxY),
+                Mth.clamp(cameraPos.z, box.minZ, box.maxZ)) < limit;
     }
 
     /** 原版 {@code StructureBlockRenderer#render} 在本帧是否真的会画这个盒子。 */

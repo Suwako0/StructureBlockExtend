@@ -1,13 +1,13 @@
 # Structure Block Extend
 
-Minecraft **1.20.1** · **Forge 47.3.0**（ForgeGradle 6.0.54 / Gradle 8.8 / Java 17） · 服务端 + 客户端都要装
+Minecraft **1.19.2** · **Forge 43.4.0**（ForgeGradle 6.0.54 / Gradle 8.8 / Java 17） · 服务端 + 客户端都要装
 
 让原版**结构方块**可以保存 / 加载尺寸超过 `48×48×48` 的结构。
 
 原版在结构方块的三个位置写死了 48：网络包编码（真正的硬闸口）、方块实体 NBT 读取、客户端界面发包。
 本模组逐个拆掉，**结构模板本身（`StructureTemplate`）没有任何尺寸上限**，所以拆完之后保存与加载都按玩家填写的尺寸工作。
 
-> 本分支是 **1.20.1 Forge 线**。与 1.21.1 NeoForge 线相比，代码结构一致，但有三处平台差异：
+> 本分支是 **1.19.2 Forge 线**。与 1.21.1 NeoForge 线相比，代码结构一致，但有三处平台差异：
 > 网络用 Forge `SimpleChannel`（不是 NeoForge payload）；配置用 `ForgeConfigSpec`；
 > **生产运行时是 SRG 名字**，所以 Mixin 必须配 MixinGradle + refmap，且 jar 必须走 `reobfJar`。
 
@@ -63,9 +63,9 @@ maxOffsetPerAxis = 512    # posX/posY/posZ 允许的最大绝对值，原版 48�
 - **NBT 钳制边界固定、不读配置**：避免客户端与服务端配置不一致时，服务端同步下来的大尺寸被客户端再次压小（GUI 显示与实际保存对不上）。
 - **复用原版 handler**：保存 / 加载 / 探测 / 应用数据、权限判定、聊天栏提示、方块同步全部走原版代码，没有第二套实现。
 
-### 1.20.1 特有的三个平台要求
+### 1.19.2 的三个平台要求
 
-1. **refmap**：Forge 1.20.1 生产运行时用 SRG 名字（`m_142466_` 等），Mixin 里写的官方名必须由注解处理器
+1. **refmap**：Forge 1.19.2 生产运行时用 SRG 名字（`m_142466_` 等），Mixin 里写的官方名必须由注解处理器
    （`org.spongepowered:mixin:0.8.5:processor`）+ MixinGradle 映射成 SRG 并写进 `structureblockextend.refmap.json`，
    mixin json 的 `refmap` 字段指向它，否则玩家端 APPLY 阶段直接崩。
 2. **Mixin 0.8.5 的注入器必须与目标方法同为实例方法**：即使被重定向的是静态方法（`Mth.clamp`），
@@ -86,7 +86,7 @@ maxOffsetPerAxis = 512    # posX/posY/posZ 允许的最大绝对值，原版 48�
   因此 300 格的结构站在另一头也能看到边框；只有边框整体都在 96 格外时才隐藏；
 - 其他方块实体的渲染剔除不受影响（非结构方块仍原样走原版 `shouldRender`）。
 
-> 1.20.1 生产环境是 SRG 名字，这个新 Mixin 同样要过 refmap 与 `reobfJar`：
+> 1.19.2 生产环境是 SRG 名字，这个新 Mixin 同样要过 refmap 与 `reobfJar`：
 > refmap 里会多出 `BlockEntityRenderDispatcher#m_112267_`、`BlockEntityRenderer#m_142756_ / m_142163_` 等映射，
 > `StructureBlockBorder` 的字节码里对结构方块 getter 的调用也会被重混淆成 SRG。
 
@@ -107,27 +107,3 @@ gradlew.bat build
 产物：`build/libs/structureblockextend-1.0.2.jar`（已 reobf）。
 开发运行：`gradlew.bat runClient` / `gradlew.bat runServer`。
 首次构建会下载 Gradle 8.8 + Forge userdev 并反编译，耗时较长；之后增量构建为秒级。
-
-## 8. 验证记录（本机实测，1.20.1）
-
-- `gradlew.bat clean build` 通过（ForgeGradle 6.0.54 + MixinGradle 0.7.38 + Mixin AP 0.8.5）。
-- **refmap 正确性**：生成的 refmap 把 4 个目标映射为 `StructureBlockEntity#m_142466_`、`Mth#m_14045_`、
-  `ClientPacketListener#m_104955_`、`StructureBlockEditScreen#m_99403_`，逐个与真实 SRG jar 对照一致。
-- **reobf 正确性**：成品 jar 里本模组字节码调用的是 SRG 名（`ServerPlayer.f_8906_`、
-  `ServerGamePacketListenerImpl.m_7424_`、`Mth.m_14045_`）。
-- 专用服务端无头自测（临时测试代码，验证后已删除）：
-  - NBT 反向读取 `size=300,200,128 / pos=100,-75,120` 原样保留 → **PASS**（第 2 处闸口生效）。
-  - 自定义包编解码往返一致；`needsExtendedPath(48×48×48)=false`、`needsExtendedPath(96×3×96)=true` → **PASS**。
-  - 真实路径：结构方块 `size=96×3×96` → `saveStructure()` 成功 → 模板尺寸正确 → 清空标记方块 →
-    `loadStructure(ServerLevel)` 还原成功 → **PASS**（原版保存 / 加载链路对 >48 无阻碍）。
-- 开发客户端：日志出现 `Mixing StructureBlockEditScreenMixin from structureblockextend.mixins.json into
-  net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen`；导出织入后的类并 `javap` 确认
-  `redirect$zzb000$sbe$sendExtendedStructurePacket` 已并入目标方法，内部调用
-  `StructureBlockMessage.needsExtendedPath / from` 与 `StructureBlockNetwork.isRemoteChannelPresent / sendToServer` → **PASS**。
-- 1.0.1 边框修复：`gradlew.bat build` 通过；refmap 新增 `BlockEntityRenderDispatcherMixin` 的
-  `BlockEntityRenderDispatcher#render -> m_112267_`、`BlockEntityRenderer#shouldRender -> m_142756_`；
-  成品 jar 中 `BlockEntityRenderDispatcherMixin` 调用 `m_142163_ / m_142756_`，`StructureBlockBorder` 调用
-  `StructureBlockEntity#m_58899_ / m_59902_ / m_155805_ / m_59905_ / m_59906_ / m_59908_ / m_59835_` 与
-  `AABB#m_272282_`，均已重混淆为 SRG；开发客户端日志出现
-  `Mixing BlockEntityRenderDispatcherMixin from structureblockextend.mixins.json into
-  net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher` → **PASS**。
