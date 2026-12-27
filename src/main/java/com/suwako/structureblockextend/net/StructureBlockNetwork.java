@@ -1,6 +1,7 @@
 package com.suwako.structureblockextend.net;
 
 import com.suwako.structureblockextend.StructureBlockConfig;
+import com.suwako.structureblockextend.StructureClear;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,11 @@ public final class StructureBlockNetwork {
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar(PAYLOAD_VERSION)
                 .optional()
+                .playToServer(ClearStructurePayload.TYPE, ClearStructurePayload.STREAM_CODEC, (request, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        StructureClear.start(player, request);
+                    }
+                })
                 .playToServer(StructureBlockPayload.TYPE, StructureBlockPayload.STREAM_CODEC, StructureBlockNetwork::handle);
     }
 

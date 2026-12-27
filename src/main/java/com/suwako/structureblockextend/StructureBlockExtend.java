@@ -2,6 +2,9 @@ package com.suwako.structureblockextend;
 
 import com.mojang.logging.LogUtils;
 import com.suwako.structureblockextend.net.StructureBlockNetwork;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -37,6 +40,11 @@ public final class StructureBlockExtend {
         modContainer.registerConfig(ModConfig.Type.COMMON, StructureBlockConfig.SPEC);
         // 自定义载荷注册（mod bus）。显式注册而不是依赖自动事件总线订阅，便于控制注册顺序与版本号。
         modEventBus.addListener(StructureBlockNetwork::registerPayloads);
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                StructureClear.tick(level);
+            }
+        });
         // 注意：构造期配置还没加载，这里不能读 ConfigValue（会抛 "Cannot get config value before config is loaded"）。
         LOGGER.info("{} loaded: vanilla 48-block structure size limit is lifted (config: config/structureblockextend-common.toml)", MODID);
     }

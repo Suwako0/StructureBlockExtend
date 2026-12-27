@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * {@code StructureBlockEntity#getRenderableBox()}（26.1 起原版把边框几何抽成了 {@link BoundingBoxRenderable}），
  * 保证判断的就是实际画出来的那个盒子。</p>
  *
- * <p>这个方法只在客户端渲染线程调用（由客户端 Mixin 调用），不会在服务端执行。</p>
+ * <p>清空结构也复用原版的边框范围。</p>
  */
 public final class StructureBlockBorder {
     private StructureBlockBorder() {
@@ -66,7 +66,7 @@ public final class StructureBlockBorder {
      * <p>原版渲染时把 {@code RenderableBox#localPos()} 平移结构方块坐标后再展开，这里照做，
      * 因此镜像与旋转下的盒子也判得准，且不再重复维护原版的旋转/镜像数学。</p>
      */
-    static AABB boundingBox(StructureBlockEntity structure) {
+    public static AABB boundingBox(StructureBlockEntity structure) {
         BoundingBoxRenderable.RenderableBox box = structure.getRenderableBox();
         BlockPos origin = structure.getBlockPos().offset(box.localPos());
         Vec3i size = box.size();

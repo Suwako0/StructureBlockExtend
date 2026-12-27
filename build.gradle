@@ -13,7 +13,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-${minecraft_version}"
 }
 
 // 26.1 起 Mojang 随游戏分发 Java 25，模组同样以 Java 25 为目标。
